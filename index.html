@@ -134,6 +134,33 @@ details.dn summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 
 /* 表を広く見せるため、書いていないときは軸・期限のボタンをたたむ */
 .add.compact .chips,.add.compact .exp{display:none}
 
+/* スワイプで仕分け（v10・2026-12-01 本人「入れて」）。→今日やる ←あとで ↑見送る */
+.sortbar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface);cursor:pointer;text-align:left;color:var(--text);font-size:13px}
+.sortbar b{font-weight:500}
+.sortbar .go{color:var(--accent-ink);font-weight:500;white-space:nowrap}
+dialog.swd{width:min(440px,calc(100% - 16px))}
+.sw-stage{position:relative;height:300px;margin:4px 0}
+.swc{position:absolute;inset:0;border:1px solid var(--border);border-radius:14px;background:var(--bg);padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 6px 20px rgba(0,0,0,.08);overflow:hidden}
+.swc.back{transform:scale(.95) translateY(10px);opacity:.6;pointer-events:none;box-shadow:none}
+.swc .bar{height:4px;border-radius:2px;background:var(--c);margin:-6px 0 2px}
+.swc .ax{font-size:12px;color:var(--muted)}
+.swc .ttl{font-size:19px;font-weight:500;line-height:1.45;word-break:break-word}
+.swc .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.swc .meta .over{color:var(--red);font-weight:500}
+.swc .meta .today{color:var(--accent-ink);font-weight:500}
+.swc .meta .tag{border:1px solid var(--border);border-radius:4px;padding:0 5px}
+.swc .note{font-size:13px;color:var(--muted);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.swc .hint{position:absolute;top:16px;padding:3px 10px;border:2px solid currentColor;border-radius:6px;font-weight:700;font-size:15px;opacity:0;pointer-events:none}
+.swc .hint.r{left:16px;color:#3f8a52} .swc .hint.l{right:16px;color:var(--accent-ink)} .swc .hint.u{left:50%;transform:translateX(-50%);top:auto;bottom:16px;color:var(--muted)}
+.sw-guide{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.sw-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sw-btns .btn{padding:10px 4px;text-align:center}
+.sw-btns .btn.ok{border-color:#3f8a52;color:#3f8a52;font-weight:500}
+.sw-later{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.sw-later input{width:auto;min-height:34px;padding:4px 8px;font-size:13px}
+.sw-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:1px dashed var(--border);border-radius:14px}
+.sw-end b{font-size:17px;font-weight:500}
+
 dialog{border:0;border-radius:14px;padding:0;width:min(520px,calc(100% - 24px));background:var(--bg);color:var(--text)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 .sheet{padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -232,6 +259,24 @@ textarea{min-height:70px;resize:vertical}
   </div>
 </form></dialog>
 
+<dialog id="swDlg" class="swd"><div class="sheet">
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 id="swHead">仕分け</h2><button type="button" class="btn ghost" id="swClose">閉じる</button></div>
+  <div class="sw-stage" id="swStage"></div>
+  <div class="sw-guide" id="swGuide"><span>← あとで</span><span>↑ 見送る</span><span>今日やる →</span></div>
+  <div class="sw-btns" id="swBtns">
+    <button type="button" class="btn" data-sw="later">あとで</button>
+    <button type="button" class="btn ghost" data-sw="skip">見送る</button>
+    <button type="button" class="btn" data-sw="done">できた</button>
+    <button type="button" class="btn ok" data-sw="today">今日やる</button>
+  </div>
+  <div class="sw-later" id="swLater" hidden>
+    <span class="small muted">いつに回す？</span>
+    <div class="chips" id="swLaterChips"></div>
+    <div class="row"><input type="date" id="swLaterDate" aria-label="回す日"><button type="button" class="btn ghost" id="swLaterCancel">やめる</button></div>
+  </div>
+  <div class="row" style="justify-content:space-between"><button type="button" class="btn ghost" id="swUndo" disabled>1つ戻す</button><span class="small muted" id="swTally"></span></div>
+</div></dialog>
+
 <dialog id="setDlg"><div class="sheet">
   <h2>設定</h2>
   <label class="f"><span>表示</span></label>
@@ -244,7 +289,7 @@ textarea{min-height:70px;resize:vertical}
     <button class="btn" id="importBtn" type="button">読み込む</button>
   </div>
   <textarea id="io" placeholder="書き出したJSONがここに出ます。読み込むときはここに貼ってから「読み込む」"></textarea>
-  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v9</span><button class="btn" id="setClose" type="button">閉じる</button></div>
+  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v10</span><button class="btn" id="setClose" type="button">閉じる</button></div>
 </div></dialog>
 
 <script>
@@ -495,7 +540,7 @@ function render(){
   if(st.view === "grid"){
     const weekAgo = Date.now() - 7 * 864e5;
     const done = items.filter(x => x.done && (x.ts || 0) > weekAgo).sort((a, b) => b.ts - a.ts);
-    $("list").innerHTML = renderGrid(open)
+    $("list").innerHTML = sortBar(open) + renderGrid(open)
       + (done.length ? `<details class="dn"><summary>できた（この1週間・${done.length}件）</summary><div class="list">${done.map(itemRow).join("")}</div></details>` : "")
       + skippedHtml(items.filter(x => x.skipped && !x.done && (x.ts || 0) > twoWeeks).sort((a, b) => b.ts - a.ts));
     if($("cellDlg").open) renderCell();
@@ -518,7 +563,7 @@ function render(){
   const done = items.filter(x => x.done && (st.filter === "all" || x.axis === st.filter) && (x.ts || 0) > weekAgo).sort((a, b) => b.ts - a.ts);
   if(done.length) html += `<details class="dn"><summary>できた（この1週間・${done.length}件）</summary><div class="list">${done.map(itemRow).join("")}</div></details>`;
   html += skippedHtml(items.filter(x => x.skipped && !x.done && (st.filter === "all" || x.axis === st.filter) && (x.ts || 0) > twoWeeks).sort((a, b) => b.ts - a.ts));
-  $("list").innerHTML = html;
+  $("list").innerHTML = sortBar(open) + html;
   if($("cellDlg").open) renderCell();
   badge();
 }
@@ -597,6 +642,160 @@ document.addEventListener("keydown", ev => {
   ev.preventDefault(); t.dataset.open ? openEdit(t.dataset.open) : t.dataset.ev ? openEv(t.dataset.ev) : openCell(t.dataset.cell);
 });
 $("views").addEventListener("click", ev => { const b = ev.target.closest("[data-view]"); if(b){ st.view = b.dataset.view; persist(); render(); } });
+
+/* ---------- スワイプで仕分け（v10・2026-12-01） ----------
+   期限切れのやること（＋今日まだ確かめていないもの）を1枚ずつ出す。
+   → 今日やる（期限を今日に）／ ← あとで（日を選ぶ）／ ↑ 見送る ／ ボタンで「できた」も。
+   今日やるにしたものは st.swOk に今日の日付ごと覚えて、同じ日にはもう出さない */
+const swOkToday = () => st.swOk && st.swOk.date === today() ? st.swOk.ids : [];
+function swTargets(open){
+  const t = today(), ok = swOkToday();
+  const over = open.filter(x => x.due && x.due < t).sort(byDue);
+  const td = open.filter(x => x.due === t && !ok.includes(x.id)).sort(byDue);
+  return {over, td};
+}
+function sortBar(open){
+  const {over, td} = swTargets(open);
+  if(!over.length && !td.length) return "";
+  const parts = [over.length ? `期限切れ <b>${over.length}件</b>` : "", td.length ? `今日 <b>${td.length}件</b>` : ""].filter(Boolean).join("・");
+  return `<button type="button" class="sortbar" id="sortOpen"><span>${parts}</span><span class="go">スワイプで仕分ける →</span></button>`;
+}
+let swDeck = [], swIdx = 0, swHist = [], swCnt = {};
+const SWN = {today: "今日やる", later: "あとで", skip: "見送る", done: "できた"};
+function swItem(id){ return allItems().find(x => x.id === id && isOpen(x)); }
+function swCardHtml(x, back){
+  const k = AXN[x.axis] ? x.axis : "other";
+  return `<div class="swc ${back ? "back" : ""}" style="--c:var(--ax-${k})" ${back ? 'aria-hidden="true"' : 'id="swCard"'}>
+    <div class="bar"></div><div class="ax">${AXN[k]}${x.auto ? "・就活管理から" : ""}</div>
+    <div class="ttl">${esc(x.title)}</div>
+    <div class="meta">${dueLabel(x.due)}${x.deadline && x.deadline !== x.due ? `<span>締切 ${+x.deadline.slice(5,7)}/${+x.deadline.slice(8,10)}</span>` : ""}${x.minutes ? `<span>${x.minutes}分</span>` : ""}${x.deferred ? `<span class="tag">あとに回した×${x.deferred}</span>` : ""}${x.contact_at ? `<span>📞 ${contactLabel(x)}</span>` : ""}</div>
+    ${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}
+    ${back ? "" : `<span class="hint r">今日やる</span><span class="hint l">あとで</span><span class="hint u">見送る</span>`}</div>`;
+}
+function swRender(){
+  // 同期で消えた・別の端末で片づいたものは飛ばす
+  while(swIdx < swDeck.length && !swItem(swDeck[swIdx])) swIdx++;
+  const cur = swIdx < swDeck.length ? swItem(swDeck[swIdx]) : null;
+  let nextI = swIdx + 1; while(nextI < swDeck.length && !swItem(swDeck[nextI])) nextI++;
+  const nxt = cur && nextI < swDeck.length ? swItem(swDeck[nextI]) : null;
+  $("swLater").hidden = true;
+  $("swBtns").hidden = !cur; $("swGuide").hidden = !cur;
+  $("swHead").textContent = cur ? `仕分け ${Math.min(swIdx + 1, swDeck.length)} / ${swDeck.length}` : "仕分け";
+  const tally = Object.entries(swCnt).filter(([, n]) => n).map(([k, n]) => `${SWN[k]} ${n}`).join("・");
+  $("swTally").textContent = tally;
+  $("swUndo").disabled = !swHist.length;
+  if(!cur){
+    $("swStage").innerHTML = `<div class="sw-end"><b>仕分け終わり</b><span class="small muted">${tally || "残っているものはありません"}</span><button type="button" class="btn acc" id="swDone" style="margin-top:8px">閉じる</button></div>`;
+    return;
+  }
+  $("swStage").innerHTML = (nxt ? swCardHtml(nxt, true) : "") + swCardHtml(cur, false);
+  swBind($("swCard"));
+}
+function openSwipe(){
+  const {over, td} = swTargets(allItems().filter(isOpen));
+  swDeck = over.concat(td).map(x => x.id); swIdx = 0; swHist = []; swCnt = {};
+  if(!swDeck.length){ toast("仕分けるものはありません"); return; }
+  swRender(); $("swDlg").showModal();
+}
+// 決めたことを書き込む。戻せるように前の状態を持っておく
+function swApply(kind, due){
+  const id = swDeck[swIdx], x = swItem(id), m = mark(id); if(!x || !m) return;
+  const before = Object.assign({}, m), okBefore = swOkToday().slice();
+  const t = today();
+  if(kind === "done") put(Object.assign({}, m, {done: true}));
+  else if(kind === "skip") put(Object.assign({}, m, {skipped: true}));
+  else {
+    const nd = kind === "today" ? t : due;
+    // 期限が今日のものを「今日やる」にしたときは書き換えない（確かめた印だけ）
+    if(nd !== x.due) put(Object.assign({}, m, {due: nd, deferred: (m.deferred || 0) + 1, due_orig: m.due_orig || x.due || ""}));
+    if(kind === "today"){ st.swOk = {date: t, ids: swOkToday().concat(id)}; persist(); }
+  }
+  swHist.push({id, before, okBefore, kind, idx: swIdx});
+  swCnt[kind] = (swCnt[kind] || 0) + 1;
+  swIdx++;
+  render(); swRender();
+}
+function swUndo(){
+  const h = swHist.pop(); if(!h) return;
+  put(Object.assign({}, h.before));
+  st.swOk = {date: today(), ids: h.okBefore}; persist();
+  swCnt[h.kind]--; swIdx = h.idx;
+  render(); swRender(); toast("1つ戻しました");
+}
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// カードを飛ばしてから書き込む（動きを減らす設定なら飛ばさない）
+let swBusy = false;   // 飛んでいる間に2回押しても、次のカードに効かないように
+function swFly(kind, due){
+  const c = $("swCard");
+  if(swBusy || !c) return;
+  if(reduceMotion()){ swApply(kind, due); return; }
+  swBusy = true;
+  const dx = kind === "today" ? 1 : kind === "later" ? -1 : 0, dy = kind === "skip" ? -1 : 0;
+  c.style.transition = "transform .2s ease-out, opacity .2s";
+  c.style.transform = `translate(${dx * 140}%, ${dy * 120}%) rotate(${dx * 18}deg)`;
+  c.style.opacity = "0";
+  setTimeout(() => { swBusy = false; swApply(kind, due); }, 190);
+}
+function swLaterOpen(){
+  const x = swItem(swDeck[swIdx]); if(!x) return;
+  const t = today(), sun = addDays(t, (7 - dateOf(t).getDay()) % 7 || 7);
+  const opts = [[addDays(t, 1), "明日"], [addDays(t, 2), "あさって"], [sun, "今週末"], [addDays(t, 7), "1週間後"]]
+    .filter((o, i, a) => a.findIndex(y => y[0] === o[0]) === i);
+  $("swLaterChips").innerHTML = opts.map(([v, n]) => { const d = dateOf(v); return `<button type="button" class="chip" data-swdue="${v}">${n} ${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})</button>`; }).join("");
+  $("swLaterDate").value = ""; $("swLaterDate").min = addDays(t, 1);
+  $("swLater").hidden = false; $("swBtns").hidden = true;
+}
+function swLaterClose(){ $("swLater").hidden = true; $("swBtns").hidden = false; const c = $("swCard"); if(c){ c.style.transition = "transform .2s"; c.style.transform = ""; } }
+function swBind(card){
+  let sx = 0, sy = 0, dx = 0, dy = 0, drag = false;
+  const hint = cls => card.querySelector(".hint." + cls);
+  const show = () => {
+    hint("r").style.opacity = Math.max(0, Math.min(1, dx / 90));
+    hint("l").style.opacity = Math.max(0, Math.min(1, -dx / 90));
+    hint("u").style.opacity = Math.abs(dy) > Math.abs(dx) ? Math.max(0, Math.min(1, -dy / 90)) : 0;
+  };
+  card.addEventListener("pointerdown", ev => {
+    if(!$("swLater").hidden) return;
+    drag = true; sx = ev.clientX; sy = ev.clientY; dx = dy = 0;
+    card.setPointerCapture(ev.pointerId); card.style.transition = "none"; card.style.cursor = "grabbing";
+  });
+  card.addEventListener("pointermove", ev => {
+    if(!drag) return;
+    dx = ev.clientX - sx; dy = ev.clientY - sy;
+    card.style.transform = `translate(${dx}px, ${Math.min(dy, 40)}px) rotate(${dx / 18}deg)`;
+    show();
+  });
+  const snap = () => { card.style.transition = "transform .2s"; card.style.transform = ""; dx = dy = 0; show(); };
+  card.addEventListener("pointerup", () => {
+    if(!drag) return; drag = false; card.style.cursor = "";
+    const T = 90;
+    if(-dy > T && Math.abs(dy) > Math.abs(dx)) return swFly("skip");
+    if(dx > T) return swFly("today");
+    const left = dx < -T;
+    snap();
+    if(left) swLaterOpen();   // 左は日を選んでから飛ばす
+  });
+  card.addEventListener("pointercancel", () => { drag = false; card.style.cursor = ""; snap(); });
+}
+document.addEventListener("click", ev => { if(ev.target.closest("#sortOpen")) openSwipe(); });
+$("swBtns").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-sw]"); if(!b) return;
+  const k = b.dataset.sw;
+  if(k === "later") swLaterOpen(); else swFly(k);
+});
+$("swLaterChips").addEventListener("click", ev => { const b = ev.target.closest("[data-swdue]"); if(b) swFly("later", b.dataset.swdue); });
+$("swLaterDate").addEventListener("change", ev => { const v = ev.target.value; if(v && v > today()) swFly("later", v); });
+$("swLaterCancel").onclick = swLaterClose;
+$("swUndo").onclick = swUndo;
+$("swClose").onclick = () => $("swDlg").close();
+$("swStage").addEventListener("click", ev => { if(ev.target.closest("#swDone")) $("swDlg").close(); });
+$("swDlg").addEventListener("keydown", ev => {
+  if(ev.target.tagName === "INPUT" || !$("swCard")) return;
+  if(!$("swLater").hidden) return;
+  if(ev.key === "ArrowRight"){ ev.preventDefault(); swFly("today"); }
+  else if(ev.key === "ArrowLeft"){ ev.preventDefault(); swLaterOpen(); }
+  else if(ev.key === "ArrowUp"){ ev.preventDefault(); swFly("skip"); }
+});
 
 /* ---------- あとに回す（2026-11-09 本人「押したら期限と、いつ連絡するかを入れる」） ----------
    新しい期限は必須。連絡は相手がいるときだけ。時刻になるとPCが ntfy で知らせる（PCに届いたとき予約される） */
