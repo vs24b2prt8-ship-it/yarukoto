@@ -212,6 +212,8 @@ dialog.swd{width:min(440px,calc(100% - 16px))}
 .jkr.grp .jkn{font-weight:500;background:var(--surface2)}
 .jkr.grp .jkt{background:var(--surface2);background-image:none;padding:0;min-height:0}
 .jkr.out{opacity:.5}
+.jkr.grp.end .jkn{color:var(--muted)}
+.jkn b small{font-weight:300;color:var(--muted);font-size:10.5px}
 
 dialog{border:0;border-radius:14px;padding:0;width:min(520px,calc(100% - 24px));background:var(--bg);color:var(--text)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
@@ -336,7 +338,7 @@ textarea{min-height:70px;resize:vertical}
     <button class="btn" id="importBtn" type="button">読み込む</button>
   </div>
   <textarea id="io" placeholder="書き出したJSONがここに出ます。読み込むときはここに貼ってから「読み込む」"></textarea>
-  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v12</span><button class="btn" id="setClose" type="button">閉じる</button></div>
+  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v13</span><button class="btn" id="setClose" type="button">閉じる</button></div>
 </div></dialog>
 
 <script>
@@ -972,7 +974,9 @@ function renderJuken(){
   const now = J.now, f = st.jkFilter || "all";
   const rows = []; let tier = "";
   J.rows.forEach(r => { if(r.group){ tier = r.group; return; } rows.push(Object.assign({tier}, r)); });
-  const live = rows.filter(r => !r.out);
+  // 終わった会社（落ちた・辞退・見送りで、進んでいる募集が無い）は一番下にまとめる（2026-12-01 本人）
+  const isEnded = r => r.ended || r.out;
+  const live = rows.filter(r => !isEnded(r));
   // 1社3つまで（Googleの予定が毎日あると長くなるので、残りは数だけ）
   const list = i => { const h = live.map(r => { const c = jkChips(r, i); return c.length ? `<li><b>${esc(r.company)}</b><div>${c.slice(0, 3).join("")}${c.length > 3 ? `<span class="small muted">ほか${c.length - 3}件（下の表）</span>` : ""}</div></li>` : ""; }).join(""); return h || "<li class='muted'>ありません</li>"; };
   const cnt = t => rows.filter(r => r.tier === t).length;
@@ -985,11 +989,12 @@ function renderJuken(){
   for(let i = 0; i < 27; i++) g += `<div class="ju ${i % 3 === 0 ? "first" : ""} ${i === now ? "now" : ""}" style="grid-column:${i + 1}">${JK_JUN[i % 3]}</div>`;
   g += `</div></div>`;
   let lastTier = "";
-  rows.forEach(r => {
-    if(f !== "all" && r.tier !== f) return;
-    if(r.tier !== lastTier){ lastTier = r.tier; g += `<div class="jkr grp"><div class="jkn">${esc(r.tier)}</div><div class="jkt"></div></div>`; }
+  const shown = rows.filter(r => f === "all" || r.tier === f);
+  shown.filter(r => !isEnded(r)).concat(shown.filter(isEnded)).forEach(r => {
+    const grp = isEnded(r) ? "終わった" : r.tier;
+    if(grp !== lastTier){ lastTier = grp; g += `<div class="jkr grp ${isEnded(r) ? "end" : ""}"><div class="jkn">${esc(grp)}${isEnded(r) ? `<span>${shown.filter(isEnded).length}社</span>` : ""}</div><div class="jkt"></div></div>`; }
     const stt = r.status || r.note || "";
-    g += `<div class="jkr ${r.out ? "out" : ""}"><div class="jkn"><b>${esc(r.company)}</b><span>${esc(stt)}</span></div><div class="jkt" style="--now-i:${now}">`;
+    g += `<div class="jkr ${isEnded(r) ? "out" : ""}"><div class="jkn"><b>${esc(r.company)}${isEnded(r) && r.tier ? `<small>（${esc(r.tier)}）</small>` : ""}</b><span>${esc(stt)}</span></div><div class="jkt" style="--now-i:${now}">`;
     (r.items || []).forEach(it => { g += `<span class="jkc ${it.kind} ${it.sure !== "k" ? it.sure : ""} ${it.done ? "done" : ""}" style="grid-column:${it.from + 1} / ${it.to + 2}" title="${esc(JK_KIND[it.kind] || "")}">${esc(it.text)}${it.done ? "（済み）" : ""}</span>`; });
     (r.steps || []).forEach(s => { g += `<span class="jkc t fix ${["合格","不合格","提出済み"].includes(s.state) ? "done" : ""}" style="grid-column:${s.jun + 1} / span 1">📌 ${jkMd(s.date)}${s.date.length > 10 ? " " + s.date.slice(11) : ""} ${esc(s.step)}${s.state && s.state !== "未提出" ? `（${esc(s.state)}）` : ""}</span>`; });
     jkGcal(r).forEach(e => { const i = jkJun(e.date); if(i >= 0 && i < 27) g += `<span class="jkc g" style="grid-column:${i + 1} / span 1">📅 ${jkMd(e.date)}${e.start ? " " + e.start : ""} ${esc(e.title)}</span>`; });
