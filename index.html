@@ -156,6 +156,11 @@ dialog.swd{width:min(440px,calc(100% - 16px))}
 .sw-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .sw-btns .btn{padding:10px 4px;text-align:center}
 .sw-btns .btn.ok{border-color:#3f8a52;color:#3f8a52;font-weight:500}
+.sw-btns.dec{grid-template-columns:1fr}
+.sw-btns.dec .btn{text-align:left;padding:10px 12px;white-space:normal}
+.sw-btns.dec .sub{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.sw-btns.dec .sub .btn{flex:1;text-align:center}
+.swc.dec .note{-webkit-line-clamp:7}
 .sw-later{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
 .sw-later input{width:auto;min-height:34px;padding:4px 8px;font-size:13px}
 .sw-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:1px dashed var(--border);border-radius:14px}
@@ -263,14 +268,9 @@ textarea{min-height:70px;resize:vertical}
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 id="swHead">仕分け</h2><button type="button" class="btn ghost" id="swClose">閉じる</button></div>
   <div class="sw-stage" id="swStage"></div>
   <div class="sw-guide" id="swGuide"><span>← あとで</span><span>↑ 見送る</span><span>今日やる →</span></div>
-  <div class="sw-btns" id="swBtns">
-    <button type="button" class="btn" data-sw="later">あとで</button>
-    <button type="button" class="btn ghost" data-sw="skip">見送る</button>
-    <button type="button" class="btn" data-sw="done">できた</button>
-    <button type="button" class="btn ok" data-sw="today">今日やる</button>
-  </div>
+  <div class="sw-btns" id="swBtns"></div>
   <div class="sw-later" id="swLater" hidden>
-    <span class="small muted">いつに回す？</span>
+    <span class="small muted" id="swLaterLabel">いつに回す？</span>
     <div class="chips" id="swLaterChips"></div>
     <div class="row"><input type="date" id="swLaterDate" aria-label="回す日"><button type="button" class="btn ghost" id="swLaterCancel">やめる</button></div>
   </div>
@@ -289,7 +289,7 @@ textarea{min-height:70px;resize:vertical}
     <button class="btn" id="importBtn" type="button">読み込む</button>
   </div>
   <textarea id="io" placeholder="書き出したJSONがここに出ます。読み込むときはここに貼ってから「読み込む」"></textarea>
-  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v10</span><button class="btn" id="setClose" type="button">閉じる</button></div>
+  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v11</span><button class="btn" id="setClose" type="button">閉じる</button></div>
 </div></dialog>
 
 <script>
@@ -308,7 +308,7 @@ const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").repl
 const $ = id => document.getElementById(id);
 
 /* ---------- 保存（localStorage が正。PCが起きていれば突き合わせる） ---------- */
-function fresh(){ return {v:1, items:{}, auto:[], events:[], serverTs:{}, lastAxis:"other", filter:"all", view:"grid", lastSyncAt:0, settings:{pc:"https://kawauso.tail786f62.ts.net/nittei", theme:"auto"}}; }
+function fresh(){ return {v:1, items:{}, auto:[], events:[], serverTs:{}, lastAxis:"other", filter:"all", view:"grid", lastSyncAt:0, decisions:[], answers:{}, settings:{pc:"https://kawauso.tail786f62.ts.net/nittei", theme:"auto"}}; }
 function load(){
   const base = fresh();
   try{
@@ -335,9 +335,10 @@ function put(x){ x.ts = Date.now(); st.items[x.id] = x; save(); }
 
 /* ---------- 同期 ---------- */
 let syncState = "off", syncing = false;
+const sentAnswers = new Set();   // 送っている最中の判断の答え（この間は「1つ戻す」できない）
 const pcUrl = () => (st.settings.pc || "").trim().replace(/\/$/, "");
 // PCが最後に返した版と違うものが「未送信」（別の端末で直したぶんを未送信と数えない）
-const unsent = () => Object.values(st.items).filter(x => (st.serverTs || {})[x.id] !== x.ts).length;
+const unsent = () => Object.values(st.items).filter(x => (st.serverTs || {})[x.id] !== x.ts).length + Object.keys(st.answers || {}).length;
 function badge(){
   const n = unsent(), b = $("syncBtn");
   let text, cls;
@@ -352,22 +353,32 @@ async function sync(manual){
   if(syncing) return;
   syncing = true;
   const sentAt = Date.now();
+  const sending = $("swDlg").open ? [] : Object.keys(st.answers || {});   // 仕分け中は送らない（閉じるまで戻せるように）
+  sending.forEach(id => sentAnswers.add(id));
   try{
     const res = await fetch(`${url}/api/todo/sync`, {method:"POST", headers:{"Content-Type":"application/json; charset=utf-8"},
-      body: JSON.stringify({items: Object.values(st.items)})});
+      body: JSON.stringify({items: Object.values(st.items), answers: sending.map(id => Object.assign({id}, st.answers[id]))})});
     if(!res.ok) throw new Error("bad");
     const data = await res.json();
     st.serverTs = {};
     (data.items || []).forEach(x => { st.serverTs[x.id] = x.ts; const cur = st.items[x.id]; if(!cur || x.ts >= cur.ts) st.items[x.id] = x; });
     if(Array.isArray(data.auto)) st.auto = data.auto;
     if(Array.isArray(data.events)) st.events = data.events;
-    if(Array.isArray(data.routine)) st.routine = data.routine;   // いつもの型（授業・夜勤・英智）   // Googleが取れなかったとき（null）は前のを残す
+    if(Array.isArray(data.routine)) st.routine = data.routine;
+    // 判断：PCが書き戻したものは答えの控えから消す。一覧が取れなかったとき（null）は前のを残す
+    (data.answered || []).forEach(id => { if(st.answers) delete st.answers[id]; });
+    if(Array.isArray(data.decisions)) st.decisions = data.decisions;
+    if((data.messages || []).length) toast(data.messages.join("／"));   // いつもの型（授業・夜勤・英智）   // Googleが取れなかったとき（null）は前のを残す
     st.lastSyncAt = sentAt; syncState = "ok"; persist(); render();
     if(manual) toast("同期しました");
   }catch(e){
     syncState = "off"; badge();
     if(manual) toast("PCが起きていないと同期できません（この端末には保存されています）");
-  }finally{ syncing = false; }
+  }finally{
+    syncing = false; sending.forEach(id => sentAnswers.delete(id));
+    // 送っている間に増えた答え（仕分けを閉じたとき同期中だった）は、すぐもう一度送る
+    if(syncState === "ok" && !$("swDlg").open && Object.keys(st.answers || {}).some(id => !sending.includes(id))) setTimeout(() => sync(false), 1000);
+  }
 }
 
 /* ---------- 一覧の材料 ---------- */
@@ -643,63 +654,102 @@ document.addEventListener("keydown", ev => {
 });
 $("views").addEventListener("click", ev => { const b = ev.target.closest("[data-view]"); if(b){ st.view = b.dataset.view; persist(); render(); } });
 
-/* ---------- スワイプで仕分け（v10・2026-12-01） ----------
-   期限切れのやること（＋今日まだ確かめていないもの）を1枚ずつ出す。
-   → 今日やる（期限を今日に）／ ← あとで（日を選ぶ）／ ↑ 見送る ／ ボタンで「できた」も。
+/* ---------- スワイプで仕分け（v10・2026-12-01）＋判断の箱（v11・同日 本人「判断しなきゃいけないところを全部ここに一括に」） ----------
+   判断（PCが集める：就活管理の受信箱・結果の入っていない段・Claudeからの質問）→ 期限切れのやること → 今日のやること の順に1枚ずつ。
+   やること：→ 今日やる ／ ← あとで（日を選ぶ）／ ↑ 見送る ／ ボタンで「できた」。
+   判断：ボタンで選ぶ ／ ← あとで（明日また出す）／ ↑ 片づける。答えは st.answers に貯めて、仕分けを閉じたときにPCへ送る
+   （閉じるまでは「1つ戻す」で取り消せる）。PCが書き戻したら answered で返り、ここから消える。
    今日やるにしたものは st.swOk に今日の日付ごと覚えて、同じ日にはもう出さない */
 const swOkToday = () => st.swOk && st.swOk.date === today() ? st.swOk.ids : [];
+const openDecisions = () => (st.decisions || []).filter(d => !(st.answers || {})[d.id]);
 function swTargets(open){
   const t = today(), ok = swOkToday();
   const over = open.filter(x => x.due && x.due < t).sort(byDue);
   const td = open.filter(x => x.due === t && !ok.includes(x.id)).sort(byDue);
-  return {over, td};
+  return {dec: openDecisions(), over, td};
 }
 function sortBar(open){
-  const {over, td} = swTargets(open);
-  if(!over.length && !td.length) return "";
-  const parts = [over.length ? `期限切れ <b>${over.length}件</b>` : "", td.length ? `今日 <b>${td.length}件</b>` : ""].filter(Boolean).join("・");
-  return `<button type="button" class="sortbar" id="sortOpen"><span>${parts}</span><span class="go">スワイプで仕分ける →</span></button>`;
+  const {dec, over, td} = swTargets(open);
+  if(!dec.length && !over.length && !td.length) return "";
+  const parts = [dec.length ? `判断 <b>${dec.length}件</b>` : "", over.length ? `期限切れ <b>${over.length}件</b>` : "", td.length ? `今日 <b>${td.length}件</b>` : ""].filter(Boolean).join("・");
+  return `<button type="button" class="sortbar" id="sortOpen"><span>${parts}</span><span class="go">まとめて片づける →</span></button>`;
 }
 let swDeck = [], swIdx = 0, swHist = [], swCnt = {};
-const SWN = {today: "今日やる", later: "あとで", skip: "見送る", done: "できた"};
-function swItem(id){ return allItems().find(x => x.id === id && isOpen(x)); }
-function swCardHtml(x, back){
+const SWN = {today: "今日やる", later: "あとで", skip: "見送る", done: "できた", dec: "決めた", snooze: "判断をあとで"};
+const swDec = id => openDecisions().find(d => d.id === id);
+function swItem(c){ return c.t === "dec" ? swDec(c.id) : allItems().find(x => x.id === c.id && isOpen(x)); }
+function swCardHtml(c, x, back){
+  const attrs = back ? 'aria-hidden="true"' : 'id="swCard"';
+  if(c.t === "dec"){
+    return `<div class="swc dec ${back ? "back" : ""}" style="--c:var(--accent)" ${attrs}>
+      <div class="bar"></div><div class="ax">判断・${esc(x.srcLabel || "")}</div>
+      <div class="ttl">${esc(x.title)}</div>
+      ${x.detail ? `<div class="note">${esc(x.detail)}</div>` : ""}
+      ${back ? "" : `<span class="hint l">あとで</span><span class="hint u">片づける</span>`}</div>`;
+  }
   const k = AXN[x.axis] ? x.axis : "other";
-  return `<div class="swc ${back ? "back" : ""}" style="--c:var(--ax-${k})" ${back ? 'aria-hidden="true"' : 'id="swCard"'}>
+  return `<div class="swc ${back ? "back" : ""}" style="--c:var(--ax-${k})" ${attrs}>
     <div class="bar"></div><div class="ax">${AXN[k]}${x.auto ? "・就活管理から" : ""}</div>
     <div class="ttl">${esc(x.title)}</div>
     <div class="meta">${dueLabel(x.due)}${x.deadline && x.deadline !== x.due ? `<span>締切 ${+x.deadline.slice(5,7)}/${+x.deadline.slice(8,10)}</span>` : ""}${x.minutes ? `<span>${x.minutes}分</span>` : ""}${x.deferred ? `<span class="tag">あとに回した×${x.deferred}</span>` : ""}${x.contact_at ? `<span>📞 ${contactLabel(x)}</span>` : ""}</div>
     ${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}
     ${back ? "" : `<span class="hint r">今日やる</span><span class="hint l">あとで</span><span class="hint u">見送る</span>`}</div>`;
 }
+function swButtons(c, x){
+  const b = $("swBtns");
+  if(c.t === "dec"){
+    b.className = "sw-btns dec";
+    b.innerHTML = x.options.filter(o => !o.dismiss).map((o, i) => `<button type="button" class="btn ${i === 0 ? "ok" : ""}" data-swopt="${esc(o.key)}">${esc(o.label)}</button>`).join("")
+      + `<div class="sub">${x.options.filter(o => o.dismiss).map(o => `<button type="button" class="btn ghost" data-swopt="${esc(o.key)}">${esc(o.label)}</button>`).join("")}<button type="button" class="btn" data-sw="snooze">あとで（明日）</button></div>`;
+    $("swGuide").innerHTML = "<span>← あとで</span><span>↑ 片づける</span><span>下のボタンで選ぶ</span>";
+  }else{
+    b.className = "sw-btns";
+    b.innerHTML = `<button type="button" class="btn" data-sw="later">あとで</button><button type="button" class="btn ghost" data-sw="skip">見送る</button><button type="button" class="btn" data-sw="done">できた</button><button type="button" class="btn ok" data-sw="today">今日やる</button>`;
+    $("swGuide").innerHTML = "<span>← あとで</span><span>↑ 見送る</span><span>今日やる →</span>";
+  }
+}
+function swNext(from){ let i = from; while(i < swDeck.length && !swItem(swDeck[i])) i++; return i; }
 function swRender(){
   // 同期で消えた・別の端末で片づいたものは飛ばす
-  while(swIdx < swDeck.length && !swItem(swDeck[swIdx])) swIdx++;
-  const cur = swIdx < swDeck.length ? swItem(swDeck[swIdx]) : null;
-  let nextI = swIdx + 1; while(nextI < swDeck.length && !swItem(swDeck[nextI])) nextI++;
-  const nxt = cur && nextI < swDeck.length ? swItem(swDeck[nextI]) : null;
+  swIdx = swNext(swIdx);
+  const c = swDeck[swIdx], cur = c ? swItem(c) : null;
+  const ni = swNext(swIdx + 1), nc = swDeck[ni], nxt = cur && nc ? swItem(nc) : null;
   $("swLater").hidden = true;
   $("swBtns").hidden = !cur; $("swGuide").hidden = !cur;
-  $("swHead").textContent = cur ? `仕分け ${Math.min(swIdx + 1, swDeck.length)} / ${swDeck.length}` : "仕分け";
+  $("swHead").textContent = cur ? `${c.t === "dec" ? "判断" : "仕分け"} ${swIdx + 1} / ${swDeck.length}` : "仕分け";
   const tally = Object.entries(swCnt).filter(([, n]) => n).map(([k, n]) => `${SWN[k]} ${n}`).join("・");
   $("swTally").textContent = tally;
   $("swUndo").disabled = !swHist.length;
   if(!cur){
-    $("swStage").innerHTML = `<div class="sw-end"><b>仕分け終わり</b><span class="small muted">${tally || "残っているものはありません"}</span><button type="button" class="btn acc" id="swDone" style="margin-top:8px">閉じる</button></div>`;
+    $("swStage").innerHTML = `<div class="sw-end"><b>全部片づきました</b><span class="small muted">${tally || "残っているものはありません"}</span><button type="button" class="btn acc" id="swDone" style="margin-top:8px">閉じる</button></div>`;
     return;
   }
-  $("swStage").innerHTML = (nxt ? swCardHtml(nxt, true) : "") + swCardHtml(cur, false);
-  swBind($("swCard"));
+  $("swStage").innerHTML = (nxt ? swCardHtml(nc, nxt, true) : "") + swCardHtml(c, cur, false);
+  swButtons(c, cur);
+  swBind($("swCard"), c);
 }
 function openSwipe(){
-  const {over, td} = swTargets(allItems().filter(isOpen));
-  swDeck = over.concat(td).map(x => x.id); swIdx = 0; swHist = []; swCnt = {};
-  if(!swDeck.length){ toast("仕分けるものはありません"); return; }
+  const {dec, over, td} = swTargets(allItems().filter(isOpen));
+  swDeck = dec.map(d => ({t: "dec", id: d.id})).concat(over.concat(td).map(x => ({t: "todo", id: x.id})));
+  swIdx = 0; swHist = []; swCnt = {};
+  if(!swDeck.length){ toast("片づけるものはありません"); return; }
   swRender(); $("swDlg").showModal();
 }
 // 決めたことを書き込む。戻せるように前の状態を持っておく
 function swApply(kind, due){
-  const id = swDeck[swIdx], x = swItem(id), m = mark(id); if(!x || !m) return;
+  const c = swDeck[swIdx]; if(!c) return;
+  if(c.t === "dec"){
+    // kind は "snooze" か選んだ答えのキー。PCへは仕分けを閉じたときに送る
+    st.answers = st.answers || {};
+    st.answers[c.id] = {choice: kind, due: due || "", ts: Date.now()};
+    persist();
+    const k = kind === "snooze" ? "snooze" : "dec";
+    swHist.push({c, kind: k, idx: swIdx});
+    swCnt[k] = (swCnt[k] || 0) + 1;
+    swIdx++; render(); swRender();
+    return;
+  }
+  const id = c.id, x = swItem(c), m = mark(id); if(!x || !m) return;
   const before = Object.assign({}, m), okBefore = swOkToday().slice();
   const t = today();
   if(kind === "done") put(Object.assign({}, m, {done: true}));
@@ -710,47 +760,64 @@ function swApply(kind, due){
     if(nd !== x.due) put(Object.assign({}, m, {due: nd, deferred: (m.deferred || 0) + 1, due_orig: m.due_orig || x.due || ""}));
     if(kind === "today"){ st.swOk = {date: t, ids: swOkToday().concat(id)}; persist(); }
   }
-  swHist.push({id, before, okBefore, kind, idx: swIdx});
+  swHist.push({c, before, okBefore, kind, idx: swIdx});
   swCnt[kind] = (swCnt[kind] || 0) + 1;
   swIdx++;
   render(); swRender();
 }
 function swUndo(){
-  const h = swHist.pop(); if(!h) return;
-  put(Object.assign({}, h.before));
-  st.swOk = {date: today(), ids: h.okBefore}; persist();
+  if(swBusy) return;   // カードが飛んでいる最中に戻すと、別のカードを戻してしまう
+  const h = swHist[swHist.length - 1]; if(!h) return;
+  if(h.c.t === "dec"){
+    if(sentAnswers.has(h.c.id) || !(st.answers || {})[h.c.id]){ toast("もうPCに届いたので戻せません。就活管理アプリで直してください"); return; }
+    delete st.answers[h.c.id]; persist();
+  }else{
+    put(Object.assign({}, h.before));
+    st.swOk = {date: today(), ids: h.okBefore}; persist();
+  }
+  swHist.pop();
   swCnt[h.kind]--; swIdx = h.idx;
   render(); swRender(); toast("1つ戻しました");
 }
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-// カードを飛ばしてから書き込む（動きを減らす設定なら飛ばさない）
 let swBusy = false;   // 飛んでいる間に2回押しても、次のカードに効かないように
 function swFly(kind, due){
-  const c = $("swCard");
-  if(swBusy || !c) return;
+  const card = $("swCard");
+  if(swBusy || !card) return;
   if(reduceMotion()){ swApply(kind, due); return; }
   swBusy = true;
-  const dx = kind === "today" ? 1 : kind === "later" ? -1 : 0, dy = kind === "skip" ? -1 : 0;
-  c.style.transition = "transform .2s ease-out, opacity .2s";
-  c.style.transform = `translate(${dx * 140}%, ${dy * 120}%) rotate(${dx * 18}deg)`;
-  c.style.opacity = "0";
+  const dx = kind === "today" ? 1 : (kind === "later" || kind === "snooze") ? -1 : kind === "skip" || /dismiss|片づけ/.test(kind) ? 0 : 1;
+  const dy = kind === "skip" || /dismiss|片づけ/.test(kind) ? -1 : 0;
+  card.style.transition = "transform .2s ease-out, opacity .2s";
+  card.style.transform = `translate(${dx * 140}%, ${dy * 120}%) rotate(${dx * 18}deg)`;
+  card.style.opacity = "0";
   setTimeout(() => { swBusy = false; swApply(kind, due); }, 190);
 }
-function swLaterOpen(){
-  const x = swItem(swDeck[swIdx]); if(!x) return;
+// 日を選ぶ欄。やることの「あとで」と、判断の「やることにする（日を選ぶ）」で使う
+let swDateFor = null;
+function swLaterOpen(optKey){
+  const c = swDeck[swIdx]; if(!c || !swItem(c)) return;
+  swDateFor = optKey || null;
   const t = today(), sun = addDays(t, (7 - dateOf(t).getDay()) % 7 || 7);
-  const opts = [[addDays(t, 1), "明日"], [addDays(t, 2), "あさって"], [sun, "今週末"], [addDays(t, 7), "1週間後"]]
+  const opts = (optKey ? [[t, "今日"]] : []).concat([[addDays(t, 1), "明日"], [addDays(t, 2), "あさって"], [sun, "今週末"], [addDays(t, 7), "1週間後"]])
     .filter((o, i, a) => a.findIndex(y => y[0] === o[0]) === i);
+  $("swLaterLabel").textContent = optKey ? "いつまでにやる？" : "いつに回す？";
   $("swLaterChips").innerHTML = opts.map(([v, n]) => { const d = dateOf(v); return `<button type="button" class="chip" data-swdue="${v}">${n} ${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})</button>`; }).join("");
-  $("swLaterDate").value = ""; $("swLaterDate").min = addDays(t, 1);
+  $("swLaterDate").value = ""; $("swLaterDate").min = optKey ? t : addDays(t, 1);
   $("swLater").hidden = false; $("swBtns").hidden = true;
 }
+function swLaterPick(v){
+  if(swDateFor) swFly(swDateFor.split("|")[0] + "|" + v);
+  else swFly("later", v);
+}
 function swLaterClose(){ $("swLater").hidden = true; $("swBtns").hidden = false; const c = $("swCard"); if(c){ c.style.transition = "transform .2s"; c.style.transform = ""; } }
-function swBind(card){
+function swDismissKey(c){ const d = c.t === "dec" ? swItem(c) : null; const o = d && d.options.find(o => o.dismiss); return o ? o.key : ""; }
+function swBind(card, c){
   let sx = 0, sy = 0, dx = 0, dy = 0, drag = false;
+  const isDec = c.t === "dec";
   const hint = cls => card.querySelector(".hint." + cls);
   const show = () => {
-    hint("r").style.opacity = Math.max(0, Math.min(1, dx / 90));
+    if(hint("r")) hint("r").style.opacity = Math.max(0, Math.min(1, dx / 90));
     hint("l").style.opacity = Math.max(0, Math.min(1, -dx / 90));
     hint("u").style.opacity = Math.abs(dy) > Math.abs(dx) ? Math.max(0, Math.min(1, -dy / 90)) : 0;
   };
@@ -762,6 +829,7 @@ function swBind(card){
   card.addEventListener("pointermove", ev => {
     if(!drag) return;
     dx = ev.clientX - sx; dy = ev.clientY - sy;
+    if(isDec && dx > 0) dx = Math.min(dx, 30);   // 判断は右に飛ばさない（合否などはボタンで選ぶ）
     card.style.transform = `translate(${dx}px, ${Math.min(dy, 40)}px) rotate(${dx / 18}deg)`;
     show();
   });
@@ -769,32 +837,46 @@ function swBind(card){
   card.addEventListener("pointerup", () => {
     if(!drag) return; drag = false; card.style.cursor = "";
     const T = 90;
-    if(-dy > T && Math.abs(dy) > Math.abs(dx)) return swFly("skip");
-    if(dx > T) return swFly("today");
+    if(-dy > T && Math.abs(dy) > Math.abs(dx)){
+      if(!isDec) return swFly("skip");
+      const k = swDismissKey(c); if(k) return swFly(k);
+      snap(); return;
+    }
+    if(dx > T && !isDec) return swFly("today");
     const left = dx < -T;
     snap();
-    if(left) swLaterOpen();   // 左は日を選んでから飛ばす
+    if(left){ if(isDec) swFly("snooze"); else swLaterOpen(); }   // やることの左は日を選んでから飛ばす
   });
   card.addEventListener("pointercancel", () => { drag = false; card.style.cursor = ""; snap(); });
 }
 document.addEventListener("click", ev => { if(ev.target.closest("#sortOpen")) openSwipe(); });
 $("swBtns").addEventListener("click", ev => {
+  const o = ev.target.closest("[data-swopt]");
+  if(o){
+    const c = swDeck[swIdx], d = c && swItem(c); if(!d) return;
+    const opt = d.options.find(x => x.key === o.dataset.swopt); if(!opt) return;
+    if(opt.needDate) swLaterOpen(opt.key); else swFly(opt.key);
+    return;
+  }
   const b = ev.target.closest("[data-sw]"); if(!b) return;
   const k = b.dataset.sw;
   if(k === "later") swLaterOpen(); else swFly(k);
 });
-$("swLaterChips").addEventListener("click", ev => { const b = ev.target.closest("[data-swdue]"); if(b) swFly("later", b.dataset.swdue); });
-$("swLaterDate").addEventListener("change", ev => { const v = ev.target.value; if(v && v > today()) swFly("later", v); });
+$("swLaterChips").addEventListener("click", ev => { const b = ev.target.closest("[data-swdue]"); if(b) swLaterPick(b.dataset.swdue); });
+$("swLaterDate").addEventListener("change", ev => { const v = ev.target.value; if(v && v >= $("swLaterDate").min) swLaterPick(v); });
 $("swLaterCancel").onclick = swLaterClose;
 $("swUndo").onclick = swUndo;
 $("swClose").onclick = () => $("swDlg").close();
+// 閉じたら、貯めた答えをPCへ送る
+$("swDlg").addEventListener("close", () => { if(Object.keys(st.answers || {}).length) sync(false); });
 $("swStage").addEventListener("click", ev => { if(ev.target.closest("#swDone")) $("swDlg").close(); });
 $("swDlg").addEventListener("keydown", ev => {
   if(ev.target.tagName === "INPUT" || !$("swCard")) return;
   if(!$("swLater").hidden) return;
-  if(ev.key === "ArrowRight"){ ev.preventDefault(); swFly("today"); }
-  else if(ev.key === "ArrowLeft"){ ev.preventDefault(); swLaterOpen(); }
-  else if(ev.key === "ArrowUp"){ ev.preventDefault(); swFly("skip"); }
+  const c = swDeck[swIdx]; if(!c) return;
+  if(ev.key === "ArrowRight" && c.t !== "dec"){ ev.preventDefault(); swFly("today"); }
+  else if(ev.key === "ArrowLeft"){ ev.preventDefault(); c.t === "dec" ? swFly("snooze") : swLaterOpen(); }
+  else if(ev.key === "ArrowUp"){ ev.preventDefault(); if(c.t !== "dec") swFly("skip"); else { const k = swDismissKey(c); if(k) swFly(k); } }
 });
 
 /* ---------- あとに回す（2026-11-09 本人「押したら期限と、いつ連絡するかを入れる」） ----------
