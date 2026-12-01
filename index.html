@@ -95,6 +95,10 @@ details.dn summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 
 .views{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .views button{border:0;background:var(--bg);padding:5px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
 .views button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.top h1{white-space:nowrap}
+.top .views button{white-space:nowrap;padding:5px 10px}
+.top .sync{min-width:0}
+.top .sync span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 .grid{display:grid;grid-template-columns:38px repeat(7,minmax(0,1fr));border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:11px;line-height:1.35}
 .grid>div{border-top:1px solid var(--border);border-left:1px solid var(--border);min-height:32px;padding:3px;min-width:0}
 .grid>div.c0{border-left:0}
@@ -166,6 +170,49 @@ dialog.swd{width:min(440px,calc(100% - 16px))}
 .sw-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:1px dashed var(--border);border-radius:14px}
 .sw-end b{font-size:17px;font-weight:500}
 
+/* 就活（受験リストと旬ごとの予定・v12） */
+.grid>.hd.go{cursor:pointer;color:var(--accent-ink)}
+.grid>.hd.go:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+:root{--jd-bg:#fde3df;--jd-fg:#8f1d12;--jd-l:#d9482f;--jt-bg:#dde9fb;--jt-fg:#143f86;--jt-l:#3b74d1;--jr-bg:#dcf2e3;--jr-fg:#14562d;--jr-l:#2e9655;
+  --jp-bg:#ece4f7;--jp-fg:#4a2385;--jp-l:#8156c4;--jw-bg:#e9edf1;--jw-fg:#3c4854;--jw-l:#7f8c99;--jg-bg:#fff1d6;--jg-fg:#6b4500;--jg-l:#c98a00;--jnow:#fff3c4}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--jd-bg:#4a1f1a;--jd-fg:#ffc9c0;--jd-l:#e0634c;--jt-bg:#1b3157;--jt-fg:#c9dcff;--jt-l:#5b8fe6;--jr-bg:#163a25;--jr-fg:#c2ecd0;--jr-l:#45b06d;
+  --jp-bg:#33234f;--jp-fg:#decdfa;--jp-l:#9a74db;--jw-bg:#28313a;--jw-fg:#c5cfd9;--jw-l:#8794a1;--jg-bg:#3d3010;--jg-fg:#ffe2a8;--jg-l:#e0a92a;--jnow:#3a3210}}
+:root[data-theme="dark"]{--jd-bg:#4a1f1a;--jd-fg:#ffc9c0;--jd-l:#e0634c;--jt-bg:#1b3157;--jt-fg:#c9dcff;--jt-l:#5b8fe6;--jr-bg:#163a25;--jr-fg:#c2ecd0;--jr-l:#45b06d;
+  --jp-bg:#33234f;--jp-fg:#decdfa;--jp-l:#9a74db;--jw-bg:#28313a;--jw-fg:#c5cfd9;--jw-l:#8794a1;--jg-bg:#3d3010;--jg-fg:#ffe2a8;--jg-l:#e0a92a;--jnow:#3a3210}
+.jkc{display:block;border:1.5px solid;border-radius:4px;padding:2px 5px;margin:0 2px;font-size:11.5px;line-height:1.4;min-width:0;overflow-wrap:anywhere;position:relative;z-index:1}
+.jkc.d{background:var(--jd-bg);color:var(--jd-fg);border-color:var(--jd-l)} .jkc.t{background:var(--jt-bg);color:var(--jt-fg);border-color:var(--jt-l)}
+.jkc.r{background:var(--jr-bg);color:var(--jr-fg);border-color:var(--jr-l)} .jkc.p{background:var(--jp-bg);color:var(--jp-fg);border-color:var(--jp-l)}
+.jkc.w{background:var(--jw-bg);color:var(--jw-fg);border-color:var(--jw-l)} .jkc.g{background:var(--jg-bg);color:var(--jg-fg);border-color:var(--jg-l)}
+.jkc.fix{border-width:2px;font-weight:500} .jkc.y{border-style:dashed} .jkc.m{border-style:dotted} .jkc.done{opacity:.55;text-decoration:line-through}
+.jk-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface)}
+.jk-now h2{margin-bottom:6px}
+.jk-now ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.jk-now li>b{font-weight:500;display:block}
+.jk-now li>div{display:flex;flex-direction:column;gap:3px}
+.jk-now .jkc{display:block;margin:0}
+.jk-legend{display:flex;flex-wrap:wrap;gap:4px}
+.jk-legend .jkc{display:inline-block}
+.jk-scroll{--cw:88px;--nw:116px;overflow:auto;max-height:72vh;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.jk-grid{width:max-content;min-width:100%}
+.jkr{display:flex;border-bottom:1px solid var(--border)}
+.jkr.head{position:sticky;top:0;z-index:5;background:var(--surface)}
+.jkn{flex:none;width:var(--nw);position:sticky;left:0;z-index:3;background:var(--bg);border-right:1px solid var(--border);padding:6px;font-size:12px;line-height:1.35}
+.jkn b{display:block;font-weight:500;font-size:12.5px}
+.jkn span{display:block;color:var(--muted);font-size:10.5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.jkr.head .jkn{z-index:6;background:var(--surface);font-weight:500;display:flex;align-items:flex-end}
+.jkt{display:grid;grid-template-columns:repeat(27,var(--cw));grid-auto-flow:row dense;gap:3px 0;padding:5px 0;align-content:start;align-items:start;position:relative;
+  background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(var(--cw)*3 - 1px),var(--border) calc(var(--cw)*3 - 1px),var(--border) calc(var(--cw)*3))}
+.jkt::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--cw)*var(--now-i,-5));width:var(--cw);background:var(--jnow);z-index:0}
+.jkr.head .jkt{padding:0;gap:0;background-image:none}
+.jkr.head .jkt::before,.jkr.grp .jkt::before{display:none}
+.jkr .mo{grid-row:1;font-weight:500;font-size:12px;padding:4px 6px 0;border-left:1px solid var(--border)}
+.jkr .ju{grid-row:2;font-size:11px;color:var(--muted);padding:0 6px 4px}
+.jkr .ju.first{border-left:1px solid var(--border)}
+.jkr .ju.now{background:var(--jnow);color:var(--text);font-weight:500}
+.jkr.grp .jkn{font-weight:500;background:var(--surface2)}
+.jkr.grp .jkt{background:var(--surface2);background-image:none;padding:0;min-height:0}
+.jkr.out{opacity:.5}
+
 dialog{border:0;border-radius:14px;padding:0;width:min(520px,calc(100% - 24px));background:var(--bg);color:var(--text)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 .sheet{padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -182,7 +229,7 @@ textarea{min-height:70px;resize:vertical}
 <main class="wrap">
   <div class="top">
     <h1>やること</h1>
-    <div class="views" id="views"><button type="button" data-view="grid">表</button><button type="button" data-view="list">一覧</button></div>
+    <div class="views" id="views"><button type="button" data-view="grid">表</button><button type="button" data-view="list">一覧</button><button type="button" data-view="juken">就活</button></div>
     <button class="sync off" id="syncBtn" type="button"><i></i><span id="syncText">まだ同期していません</span></button>
   </div>
 
@@ -289,7 +336,7 @@ textarea{min-height:70px;resize:vertical}
     <button class="btn" id="importBtn" type="button">読み込む</button>
   </div>
   <textarea id="io" placeholder="書き出したJSONがここに出ます。読み込むときはここに貼ってから「読み込む」"></textarea>
-  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v11</span><button class="btn" id="setClose" type="button">閉じる</button></div>
+  <div class="row" style="justify-content:space-between"><span class="small muted">yarukoto-v12</span><button class="btn" id="setClose" type="button">閉じる</button></div>
 </div></dialog>
 
 <script>
@@ -368,6 +415,7 @@ async function sync(manual){
     // 判断：PCが書き戻したものは答えの控えから消す。一覧が取れなかったとき（null）は前のを残す
     (data.answered || []).forEach(id => { if(st.answers) delete st.answers[id]; });
     if(Array.isArray(data.decisions)) st.decisions = data.decisions;
+    if(data.juken && Array.isArray(data.juken.rows)) st.juken = data.juken;
     if((data.messages || []).length) toast(data.messages.join("／"));   // いつもの型（授業・夜勤・英智）   // Googleが取れなかったとき（null）は前のを残す
     st.lastSyncAt = sentAt; syncState = "ok"; persist(); render();
     if(manual) toast("同期しました");
@@ -521,7 +569,9 @@ function rowLabel(key){
 const SHORT = {shukatsu:"就活", zemi:"大学", private:"プライ<wbr>ベート", eichi:"英智", yakin:"夜勤", bcone:"ビー<wbr>コネ", other:"その他"};
 function renderGrid(open){
   const t = today(), evs = allEvents(), rows = gridRows(open, evs);
-  let h = `<div class="hd c0"></div>` + AXES.map(([k]) => `<div class="hd" style="--c:var(--ax-${k})"><i></i>${SHORT[k]}</div>`).join("");
+  let h = `<div class="hd c0"></div>` + AXES.map(([k]) => k === "shukatsu"
+    ? `<div class="hd go" style="--c:var(--ax-${k})" data-view-go="juken" role="button" tabindex="0" aria-label="就活：受験リストと旬ごとの予定を開く"><i></i>${SHORT[k]} ›</div>`
+    : `<div class="hd" style="--c:var(--ax-${k})"><i></i>${SHORT[k]}</div>`).join("");
   rows.forEach(r => {
     const lab = rowLabel(r.key);
     const nc = evs.filter(e => e.date === r.key && e.clash.length).length;
@@ -540,6 +590,7 @@ function renderGrid(open){
     `<button type="button" data-cell="${a.date}|${a.axis}">${md(a.date)}　${a.start} ${esc(a.title)}<span>（${AXN[a.axis]}）</span> × ${b.start} ${esc(b.title)}<span>（${AXN[b.axis]}）</span></button>`).join("")}</div>` : "";
   return `${box}<div class="grid">${h}</div>`;
 }
+let lastView = "";
 function render(){
   const items = allItems(), open = items.filter(isOpen);
   const twoWeeks = Date.now() - 14 * 864e5;
@@ -547,7 +598,15 @@ function render(){
     .map(x => Object.assign({}, x, {evSkipped: true}));
   const skippedHtml = list => (list = list.concat(skEv.filter(x => st.view === "grid" || st.filter === "all" || x.axis === st.filter)), list).length ? `<details class="dn"><summary>見送った（この2週間・${list.length}件）</summary><div class="list">${list.map(itemRow).join("")}</div></details>` : "";
   document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === st.view)));
-  $("filter").hidden = st.view === "grid";
+  $("filter").hidden = st.view !== "list";
+  if(st.view === "juken"){
+    $("list").innerHTML = renderJuken();
+    if(lastView !== "juken") jkScrollNow();
+    lastView = st.view;
+    badge();
+    return;
+  }
+  lastView = st.view;
   if(st.view === "grid"){
     const weekAgo = Date.now() - 7 * 864e5;
     const done = items.filter(x => x.done && (x.ts || 0) > weekAgo).sort((a, b) => b.ts - a.ts);
@@ -649,6 +708,7 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("keydown", ev => {
   if(!(ev.key === "Enter" || ev.key === " ")) return;
+  const go = ev.target.closest("[data-view-go]"); if(go){ ev.preventDefault(); st.view = go.dataset.viewGo; persist(); render(); return; }
   const t = ev.target.closest("[data-open],[data-cell],[data-ev]"); if(!t) return;
   ev.preventDefault(); t.dataset.open ? openEdit(t.dataset.open) : t.dataset.ev ? openEv(t.dataset.ev) : openCell(t.dataset.cell);
 });
@@ -879,6 +939,76 @@ $("swDlg").addEventListener("keydown", ev => {
   else if(ev.key === "ArrowUp"){ ev.preventDefault(); if(c.t !== "dec") swFly("skip"); else { const k = swDismissKey(c); if(k) swFly(k); } }
 });
 
+/* ---------- 就活（受験リストと旬ごとの予定・v12・2026-12-01 本人「スケジュール帳が散らばっているのが嫌。合体させたい」） ----------
+   元は Artifact の表。元データは PC の nittei/juken_plan.json、状況の行と選考の日付は就活管理アプリから、
+   Googleカレンダーの予定は会社名で突き合わせて同じ表に重ねる。縦＝会社・横＝旬（2026年11月上旬〜2027年7月下旬） */
+const JK_MONTHS = ["11月","12月","1月","2月","3月","4月","5月","6月","7月"], JK_JUN = ["上旬","中旬","下旬"];
+const JK_KIND = {d: "出す", t: "受ける", r: "結果", p: "準備", w: "見に行く"};
+const jkLabel = i => JK_MONTHS[Math.floor(i / 3)] + JK_JUN[i % 3];
+function jkJun(iso){
+  const s = (st.juken || {}).start || "2026-11";
+  const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10);
+  return ((y - +s.slice(0, 4)) * 12 + (m - +s.slice(5, 7))) * 3 + (d <= 10 ? 0 : d <= 20 ? 1 : 2);
+}
+const jkNorm = s => String(s || "").normalize("NFKC").replace(/株式会社|\s|・/g, "").toLowerCase();
+// Googleカレンダーの予定のうち、名前に会社名が入っているもの
+function jkGcal(row){
+  const keys = [row.company, row.app].filter(Boolean).map(jkNorm).filter(k => k.length >= 2);
+  return (st.events || []).filter(e => keys.some(k => jkNorm(e.title).includes(k)));
+}
+const jkMd = iso => { const d = dateOf(iso.slice(0, 10)); return `${d.getMonth()+1}/${d.getDate()}`; };
+function jkChips(row, i){
+  // その旬に重なるもの：表の帯・就活管理の段・Googleの予定
+  const plan = (row.items || []).filter(it => it.from <= i && it.to >= i && !it.done && it.to - it.from < 9 && it.kind !== "w")
+    .map(it => `<span class="jkc ${it.kind} ${it.sure !== "k" ? it.sure : ""}">${esc(it.text)}</span>`);
+  const steps = (row.steps || []).filter(s => s.jun === i && !["合格","不合格","提出済み"].includes(s.state))
+    .map(s => `<span class="jkc t fix">📌 ${jkMd(s.date)}${s.date.length > 10 ? " " + s.date.slice(11) : ""} ${esc(s.step)}</span>`);
+  const gc = jkGcal(row).filter(e => jkJun(e.date) === i).map(e => `<span class="jkc g">📅 ${jkMd(e.date)}${e.start ? " " + e.start : ""} ${esc(e.title)}</span>`);
+  return steps.concat(gc, plan);
+}
+function renderJuken(){
+  const J = st.juken;
+  if(!J || !Array.isArray(J.rows)) return `<div class="empty">PCとつながると、受験リストと旬ごとの予定がここに出ます。</div>`;
+  const now = J.now, f = st.jkFilter || "all";
+  const rows = []; let tier = "";
+  J.rows.forEach(r => { if(r.group){ tier = r.group; return; } rows.push(Object.assign({tier}, r)); });
+  const live = rows.filter(r => !r.out);
+  // 1社3つまで（Googleの予定が毎日あると長くなるので、残りは数だけ）
+  const list = i => { const h = live.map(r => { const c = jkChips(r, i); return c.length ? `<li><b>${esc(r.company)}</b><div>${c.slice(0, 3).join("")}${c.length > 3 ? `<span class="small muted">ほか${c.length - 3}件（下の表）</span>` : ""}</div></li>` : ""; }).join(""); return h || "<li class='muted'>ありません</li>"; };
+  const cnt = t => rows.filter(r => r.tier === t).length;
+  let h = `<section class="jk-now"><div><h2>この旬にやること（${jkLabel(now)}）</h2><ul>${list(now)}</ul></div><details><summary><h2 style="display:inline">次の旬（${jkLabel(now + 1)}）</h2></summary><ul style="margin-top:6px">${list(now + 1)}</ul></details></section>`;
+  h += `<div class="chips" id="jkFilter">${[["all", `全部 ${rows.length}`], ["本命", `本命 ${cnt("本命")}`], ["保険", `保険 ${cnt("保険")}`], ["受けるだけ", `受けるだけ ${cnt("受けるだけ")}`]]
+    .map(([k, n]) => `<button type="button" class="chip" data-jkf="${k}" aria-pressed="${f === k}">${n}</button>`).join("")}</div>`;
+  // 表
+  let g = `<div class="jkr head"><div class="jkn">会社</div><div class="jkt">`;
+  JK_MONTHS.forEach((m, k) => { g += `<div class="mo" style="grid-column:${k * 3 + 1} / span 3">${k === 0 ? "2026年 " : k === 2 ? "2027年 " : ""}${m}</div>`; });
+  for(let i = 0; i < 27; i++) g += `<div class="ju ${i % 3 === 0 ? "first" : ""} ${i === now ? "now" : ""}" style="grid-column:${i + 1}">${JK_JUN[i % 3]}</div>`;
+  g += `</div></div>`;
+  let lastTier = "";
+  rows.forEach(r => {
+    if(f !== "all" && r.tier !== f) return;
+    if(r.tier !== lastTier){ lastTier = r.tier; g += `<div class="jkr grp"><div class="jkn">${esc(r.tier)}</div><div class="jkt"></div></div>`; }
+    const stt = r.status || r.note || "";
+    g += `<div class="jkr ${r.out ? "out" : ""}"><div class="jkn"><b>${esc(r.company)}</b><span>${esc(stt)}</span></div><div class="jkt" style="--now-i:${now}">`;
+    (r.items || []).forEach(it => { g += `<span class="jkc ${it.kind} ${it.sure !== "k" ? it.sure : ""} ${it.done ? "done" : ""}" style="grid-column:${it.from + 1} / ${it.to + 2}" title="${esc(JK_KIND[it.kind] || "")}">${esc(it.text)}${it.done ? "（済み）" : ""}</span>`; });
+    (r.steps || []).forEach(s => { g += `<span class="jkc t fix ${["合格","不合格","提出済み"].includes(s.state) ? "done" : ""}" style="grid-column:${s.jun + 1} / span 1">📌 ${jkMd(s.date)}${s.date.length > 10 ? " " + s.date.slice(11) : ""} ${esc(s.step)}${s.state && s.state !== "未提出" ? `（${esc(s.state)}）` : ""}</span>`; });
+    jkGcal(r).forEach(e => { const i = jkJun(e.date); if(i >= 0 && i < 27) g += `<span class="jkc g" style="grid-column:${i + 1} / span 1">📅 ${jkMd(e.date)}${e.start ? " " + e.start : ""} ${esc(e.title)}</span>`; });
+    g += `</div></div>`;
+  });
+  h += `<div class="jk-legend"><span class="jkc d">出す</span><span class="jkc t">受ける</span><span class="jkc r">結果</span><span class="jkc p">準備</span><span class="jkc w">見に行く</span><span class="jkc t fix">📌 就活管理の日程</span><span class="jkc g">📅 Googleカレンダー</span><span class="jkc w y">破線＝27卒からの予測</span><span class="jkc w m">点線＝未確認</span></div>`;
+  h += `<div class="jk-scroll" id="jkScroll" tabindex="0" aria-label="会社と旬の表。横にスクロールできます"><div class="jk-grid">${g}</div></div>`;
+  h += `<p class="small muted">状況の行と📌は就活管理アプリ、📅はGoogleカレンダー（3週間先まで）から自動。帯は Claude が直す予定表（${esc(J.updated || "")} 更新）。</p>`;
+  return h;
+}
+function jkScrollNow(){
+  const sc = $("jkScroll"); if(!sc || !st.juken) return;
+  const cw = parseFloat(getComputedStyle(sc).getPropertyValue("--cw")) || 88;
+  sc.scrollLeft = Math.max(0, (st.juken.now - 0.3) * cw);
+}
+document.addEventListener("click", ev => {
+  const f = ev.target.closest("[data-jkf]"); if(f){ st.jkFilter = f.dataset.jkf; persist(); render(); return; }
+  const go = ev.target.closest("[data-view-go]"); if(go){ st.view = go.dataset.viewGo; persist(); render(); }
+});
 /* ---------- あとに回す（2026-11-09 本人「押したら期限と、いつ連絡するかを入れる」） ----------
    新しい期限は必須。連絡は相手がいるときだけ。時刻になるとPCが ntfy で知らせる（PCに届いたとき予約される） */
 let deferId = null;
@@ -1051,6 +1181,7 @@ $("importBtn").onclick = () => {
   }catch(e){ toast("読み込めませんでした。書き出したJSONをそのまま貼ってください"); }
 };
 
+{ const v = new URLSearchParams(location.search).get("view"); if(["grid", "list", "juken"].includes(v)){ st.view = v; persist(); } }
 renderAdd(); render();
 sync(false);
 document.addEventListener("visibilitychange", () => { if(!document.hidden) sync(false); });
